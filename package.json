@@ -48,7 +48,7 @@
     "@omicronenergy/oscd-menu-commons": "^0.0.3",
     "@omicronenergy/oscd-scl-dialogs": "^0.0.16",
     "@omicronenergy/oscd-shell": "^0.0.18",
-    "@omicronenergy/oscd-ui": "^0.1.4",
+    "@omicronenergy/oscd-ui": "^0.1.5",
     "@open-wc/scoped-elements": "^3.0.10",
     "@openscd/oscd-api": "^0.1.6",
     "@openscd/scl-lib": "^2.0.2",
@@ -58,7 +58,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@omicronenergy/oscd-tooling": "^0.0.8",
+    "@omicronenergy/oscd-tooling": "^0.0.9",
     "@open-wc/testing": "^4.0.0",
     "@web/test-runner-commands": "^0.9.0",
     "rollup-plugin-copy": "^3.5.0",
