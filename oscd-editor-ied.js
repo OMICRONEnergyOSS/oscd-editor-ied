@@ -53,6 +53,64 @@ const t$1=globalThis,i$4=t=>t,s$1=t$1.trustedTypes,e$5=s$1?s$1.createPolicy("lit
  * SPDX-License-Identifier: BSD-3-Clause
  */const s=globalThis;let i$3 = class i extends y$1{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0;}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const r=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=D(r,this.renderRoot,this.renderOptions);}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(true);}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(false);}render(){return E}};i$3._$litElement$=true,i$3["finalized"]=true,s.litElementHydrateSupport?.({LitElement:i$3});const o$5=s.litElementPolyfillSupport;o$5?.({LitElement:i$3});(s.litElementVersions??=[]).push("4.2.2");
 
+const oscdMd3Mappings = i$6 `
+  :host {
+    --md-sys-color-error: var(--oscd-theme-error, #dc322f);
+    --md-sys-color-error-container: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-inverse-on-surface: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-inverse-surface: var(--oscd-theme-base03, #002b36);
+    --md-sys-color-on-error: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-on-error-container: var(--oscd-theme-base00, #657b83);
+    --md-sys-color-on-primary: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-on-primary-container: var(--oscd-theme-base00, #657b83);
+    --md-sys-color-on-secondary: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-on-secondary-container: var(--oscd-theme-base00, #657b83);
+    --md-sys-color-on-surface: var(--oscd-theme-base00, #657b83);
+    --md-sys-color-on-surface-variant: var(--oscd-theme-base0, #839496);
+    --md-sys-color-on-tertiary-container: var(--oscd-theme-base00, #657b83);
+    --md-sys-color-outline: var(--oscd-theme-base01, #586e75);
+    --md-sys-color-outline-variant: var(--oscd-theme-base1, #93a1a1);
+    --md-sys-color-primary: var(--oscd-theme-primary, #2aa198);
+    --md-sys-color-primary-container: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-scrim: #000;
+    --md-sys-color-secondary: var(--oscd-theme-secondary, #6c71c4);
+    --md-sys-color-secondary-container: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-shadow: #000;
+    --md-sys-color-surface: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-surface-container: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-surface-container-high: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-surface-container-highest: var(--oscd-theme-base2, #eee8d5);
+    --md-sys-color-surface-container-low: var(--oscd-theme-base3, #fdf6e3);
+    --md-sys-color-tertiary: var(--oscd-theme-secondary, #6c71c4);
+    --md-sys-color-tertiary-container: var(--oscd-theme-base2, #eee8d5);
+  }
+`;
+i$6 `
+  :host {
+    --oscd-ace-editor-syntax-keyword-color: var(
+      --oscd-theme-secondary,
+      #0b335b
+    );
+    --oscd-ace-editor-syntax-string-color: var(--oscd-theme-base00, #46505d);
+    --oscd-ace-editor-syntax-tag-color: var(--oscd-theme-secondary, #0b335b);
+    --oscd-ace-editor-syntax-attribute-name-color: var(
+      --oscd-theme-primary,
+      #2485e5
+    );
+    --oscd-ace-editor-syntax-comment-color: var(--oscd-theme-base01, #3d4651);
+    --oscd-ace-editor-syntax-number-color: var(--oscd-theme-base00, #46505d);
+    --oscd-ace-editor-syntax-invalid-color: var(--oscd-theme-error, #dc322f);
+    --oscd-ace-editor-syntax-storage-color: var(--oscd-theme-primary, #2485e5);
+    --oscd-ace-editor-syntax-operator-color: var(--oscd-theme-base01, #3d4651);
+    --oscd-ace-editor-syntax-parameter-color: var(
+      --oscd-theme-warning,
+      #b58900
+    );
+    --oscd-ace-editor-syntax-regex-color: var(--oscd-theme-error, #dc322f);
+    --oscd-ace-editor-step-color: var(--oscd-theme-warning, #b58900);
+  }
+`;
+
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -82721,7 +82779,9 @@ OscdEditorIED.scopedElements = {
     'virtual-ied-create-dialog': VirtualIedCreateDialog,
     'confirm-delete-dialog': ConfirmDeleteDialog,
 };
-OscdEditorIED.styles = i$6 `
+OscdEditorIED.styles = [
+    oscdMd3Mappings,
+    i$6 `
     :host {
       --md-icon-button-disabled-icon-color: var(--md-sys-color-on-surface);
 
@@ -82759,7 +82819,8 @@ OscdEditorIED.styles = i$6 `
       padding-right: 12px;
       min-width: 0;
     }
-  `;
+  `
+];
 __decorate([
     n$3({ type: Object })
 ], OscdEditorIED.prototype, "doc", void 0);
