@@ -6,6 +6,7 @@ import {
   css,
   nothing,
 } from 'lit';
+import { oscdMd3Mappings } from '@omicronenergy/oscd-ui/oscd-md3-mappings.js';
 import { property, query, state } from 'lit/decorators.js';
 import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
 import { OscdListItem } from '@omicronenergy/oscd-ui/list/OscdListItem.js';
@@ -407,7 +408,9 @@ export class OscdEditorIED extends ScopedElementsMixin(LitElement) {
     </div>`;
   }
 
-  static styles = css`
+  static styles = [
+    oscdMd3Mappings,
+    css`
     :host {
       --md-icon-button-disabled-icon-color: var(--md-sys-color-on-surface);
 
@@ -445,5 +448,5 @@ export class OscdEditorIED extends ScopedElementsMixin(LitElement) {
       padding-right: 12px;
       min-width: 0;
     }
-  `;
+  `];
 }
