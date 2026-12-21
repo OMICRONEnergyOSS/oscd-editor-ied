@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/OMICRONEnergyOSS/oscd-editor-ied/compare/oscd-editor-ied-v0.0.4...oscd-editor-ied-v0.0.5) (2026-12-21)
+
+
+### Features
+
+* reinstate oscd-ui oscd-md3-mappings with newer fixed version ([a846e93](https://github.com/OMICRONEnergyOSS/oscd-editor-ied/commit/a846e93bfebdf2a2fd91f47cce19487e0120edf2))
+
 ## [0.0.4](https://github.com/OMICRONEnergyOSS/oscd-editor-ied/compare/oscd-editor-ied-v0.0.3...oscd-editor-ied-v0.0.4) (2026-11-26)
 
 
