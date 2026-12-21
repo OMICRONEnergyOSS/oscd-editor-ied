@@ -7969,6 +7969,14 @@ TreeItem.styles = i$d `
       );
     }
 
+    :host([selected]) ::slotted([slot='start']) {
+      color: var(--md-list-item-leading-icon-color, currentColor);
+    }
+
+    :host([selected]) ::slotted([slot='end']) {
+      color: var(--md-list-item-trailing-icon-color, currentColor);
+    }
+
     ::slotted([slot='end']) {
       margin-inline-start: var(--oscd-tree-item-gap, 16px);
       color: var(
@@ -8092,7 +8100,9 @@ class Tree extends ScopedElementsMixin$2(i$a) {
          */
         this.expandedIds = [];
         /**
-         * Selection behavior.
+         * Selection behavior. `'multiple-highlight'` enables extended selection
+         * without checkboxes: plain click selects one row, Ctrl/Cmd-click toggles an
+         * individual row, and Shift-click selects a contiguous range.
          */
         this.selectionMode = 'none';
         /**
@@ -8125,8 +8135,12 @@ class Tree extends ScopedElementsMixin$2(i$a) {
          * scrollable ancestor when it is outside the visible area.
          */
         this.scrollActiveIntoView = true;
+        this.selectionAnchorId = null;
         this.handleTreeKeyDown = (event) => {
             if (event.target !== this) {
+                return;
+            }
+            if (this.handleSelectAllKeyDown(event)) {
                 return;
             }
             const rows = this.navigableRows();
@@ -8218,7 +8232,7 @@ class Tree extends ScopedElementsMixin$2(i$a) {
             this.getNodeId?.(node, indexPath) ??
             indexPath.join(idSeparator));
     }
-    visibleRows() {
+    treeRows(visibleOnly) {
         const expandedIds = new Set(this.expandedIds);
         const rows = [];
         const walk = (nodes, level, parentIds, indexPath) => {
@@ -8238,13 +8252,19 @@ class Tree extends ScopedElementsMixin$2(i$a) {
                     ariaPositionInSet: index + 1,
                     ariaSetSize,
                 });
-                if (expandedIds.has(id) && node.children) {
+                if (node.children && (!visibleOnly || expandedIds.has(id))) {
                     walk(node.children, level + 1, [...parentIds, id], childIndexPath);
                 }
             });
         };
         walk(this.data, 1, [], []);
         return rows;
+    }
+    visibleRows() {
+        return this.treeRows(true);
+    }
+    allRows() {
+        return this.treeRows(false);
     }
     navigableRows() {
         return this.visibleRows().filter(row => !this.isRowDisabled(row));
@@ -8277,6 +8297,9 @@ class Tree extends ScopedElementsMixin$2(i$a) {
     }
     isRowDisabled(row) {
         return this.isDisabled ? this.isDisabled(row.node) : false;
+    }
+    isRowSelectableAndEnabled(row) {
+        return !this.isRowDisabled(row) && this.isRowSelectable(row);
     }
     setExpandedIds(expandedIds) {
         this.expandedIds = expandedIds;
@@ -8324,9 +8347,7 @@ class Tree extends ScopedElementsMixin$2(i$a) {
         this.fireNodeEvent('node-toggle', row);
     }
     toggleSelection(row) {
-        if (this.selectionMode === 'none' ||
-            this.isRowDisabled(row) ||
-            !this.isRowSelectable(row)) {
+        if (this.selectionMode === 'none' || !this.isRowSelectableAndEnabled(row)) {
             return;
         }
         if (this.selectionMode === 'single') {
@@ -8337,6 +8358,70 @@ class Tree extends ScopedElementsMixin$2(i$a) {
         this.setSelectedIds(selected
             ? this.selectedIds.filter(selectedId => selectedId !== row.id)
             : [...this.selectedIds, row.id], row.node);
+        if (this.selectionMode === 'multiple-highlight' && !selected) {
+            this.selectionAnchorId = row.id;
+        }
+    }
+    selectRange(targetRow, rows) {
+        if (!this.isRowSelectableAndEnabled(targetRow)) {
+            return;
+        }
+        const anchorIndex = rows.findIndex(row => row.id === this.selectionAnchorId);
+        const targetIndex = rows.findIndex(row => row.id === targetRow.id);
+        const anchorRow = rows[anchorIndex];
+        if (anchorIndex < 0 ||
+            targetIndex < 0 ||
+            !anchorRow ||
+            !this.isRowSelectableAndEnabled(anchorRow)) {
+            this.selectionAnchorId = targetRow.id;
+            this.setSelectedIds([targetRow.id], targetRow.node);
+            return;
+        }
+        const start = Math.min(anchorIndex, targetIndex);
+        const end = Math.max(anchorIndex, targetIndex);
+        const selectedRows = rows
+            .slice(start, end + 1)
+            .filter(row => this.isRowSelectableAndEnabled(row));
+        this.setSelectedIds(selectedRows.map(row => row.id), targetRow.node);
+    }
+    selectAllRows() {
+        const rows = this.allRows().filter(row => this.isRowSelectableAndEnabled(row));
+        const firstRow = rows[0];
+        if (!firstRow) {
+            return;
+        }
+        const selectedIds = rows.map(row => row.id);
+        if (selectedIds.length === this.selectedIds.length &&
+            selectedIds.every(id => this.selectedIds.includes(id))) {
+            return;
+        }
+        const targetRow = rows.find(row => row.id === this.activeId) ?? firstRow;
+        this.setSelectedIds(selectedIds, targetRow.node);
+    }
+    handleSelectAllKeyDown(event) {
+        if (this.selectionMode !== 'multiple-highlight' ||
+            (!event.ctrlKey && !event.metaKey) ||
+            event.key.toLowerCase() !== 'a') {
+            return false;
+        }
+        event.preventDefault();
+        this.selectAllRows();
+        return true;
+    }
+    handleHighlightRowClick(row, event) {
+        if (!this.isRowSelectableAndEnabled(row)) {
+            return;
+        }
+        if (event.ctrlKey || event.metaKey) {
+            this.toggleSelection(row);
+            return;
+        }
+        if (event.shiftKey) {
+            this.selectRange(row, this.visibleRows());
+            return;
+        }
+        this.selectionAnchorId = row.id;
+        this.setSelectedIds([row.id], row.node);
     }
     activateRow(row) {
         this.activeId = row.id;
@@ -8348,6 +8433,10 @@ class Tree extends ScopedElementsMixin$2(i$a) {
             return;
         }
         this.activateRow(row);
+        if (this.selectionMode === 'multiple-highlight') {
+            this.handleHighlightRowClick(row, event);
+            return;
+        }
         if (childState(row.node) !== 'leaf') {
             this.toggleExpansion(row);
             return;
@@ -8361,6 +8450,10 @@ class Tree extends ScopedElementsMixin$2(i$a) {
     }
     handleKeyDown(row, event) {
         event.stopPropagation();
+        if (event.target === event.currentTarget &&
+            this.handleSelectAllKeyDown(event)) {
+            return;
+        }
         const rows = this.navigableRows();
         const rowIndex = rows.findIndex(candidate => candidate.id === row.id);
         switch (event.key) {
@@ -8395,7 +8488,12 @@ class Tree extends ScopedElementsMixin$2(i$a) {
                 break;
             case ' ':
                 event.preventDefault();
-                this.toggleSelection(row);
+                if (this.selectionMode === 'multiple-highlight' && event.shiftKey) {
+                    this.selectRange(row, this.visibleRows());
+                }
+                else {
+                    this.toggleSelection(row);
+                }
                 break;
         }
     }
@@ -8567,7 +8665,14 @@ class Tree extends ScopedElementsMixin$2(i$a) {
     }
     render() {
         const rows = this.visibleRows();
-        return b$2 `<div part="tree" class="tree" role="tree">
+        const isMultiselectable = this.selectionMode === 'multiple' ||
+            this.selectionMode === 'multiple-highlight';
+        return b$2 `<div
+      part="tree"
+      class="tree"
+      role="tree"
+      aria-multiselectable=${isMultiselectable ? 'true' : A$1}
+    >
       ${rows.map(row => this.renderRow(row))}
     </div>`;
     }
@@ -8653,7 +8758,8 @@ Tree.styles = i$d `
       cursor: default;
     }
 
-    .row[data-selection-mode='single'][data-selected='true'] {
+    .row[data-selection-mode='single'][data-selected='true'],
+    .row[data-selection-mode='multiple-highlight'][data-selected='true'] {
       color: var(
         --oscd-tree-row-selected-text-color,
         var(--md-sys-color-on-primary, #fff)
@@ -8665,6 +8771,9 @@ Tree.styles = i$d `
     }
 
     .row[data-selection-mode='single'][data-selected='true']:hover:not(
+        [data-disabled='true']
+      ),
+    .row[data-selection-mode='multiple-highlight'][data-selected='true']:hover:not(
         [data-disabled='true']
       ) {
       background: var(
@@ -8687,7 +8796,9 @@ Tree.styles = i$d `
      * pairing while still showing the active outline.
      */
     :host(:focus-within)
-      .row[data-selection-mode='single'][data-selected='true'][data-active='true'] {
+      .row[data-selection-mode='single'][data-selected='true'][data-active='true'],
+    :host(:focus-within)
+      .row[data-selection-mode='multiple-highlight'][data-selected='true'][data-active='true'] {
       color: var(
         --oscd-tree-row-selected-text-color,
         var(--md-sys-color-on-primary, #fff)
@@ -8866,6 +8977,59 @@ __decorate$2([
  * accessibility attributes. `renderItem` only supplies the content rendered
  * inside each row frame.
  *
+ * `selectionMode` controls selection behavior:
+ *
+ * - `'none'` disables selection.
+ * - `'single'` highlights one selected row.
+ * - `'multiple'` shows checkboxes for multiple selection.
+ * - `'multiple-highlight'` uses extended selection without checkboxes. Plain
+ *   click selects one row, Ctrl/Cmd-click toggles an individual row, and
+ *   Shift-click selects a contiguous range of visible rows. In this mode a
+ *   branch row click selects the branch; use its chevron or arrow keys to
+ *   expand/collapse it.
+ *
+ * ## Keyboard navigation
+ *
+ * Focus and selection are independent in every mode: navigating changes
+ * `activeId`, not `selectedIds`. Up/Down and Home/End operate on visible,
+ * enabled rows; nonselectable rows can still receive focus.
+ *
+ * | Key | Behavior |
+ * | --- | --- |
+ * | ArrowDown / ArrowUp | Focus the next / previous visible, enabled row. |
+ * | Home / End | Focus the first / last visible, enabled row. |
+ * | ArrowRight | Expand the focused branch; if already expanded, focus its first enabled child when available. |
+ * | ArrowLeft | Collapse the focused branch; otherwise focus its parent when present. |
+ * | Enter / Space | Select the focused row according to `selectionMode` (see below). |
+ *
+ * Enter and Space do nothing in `'none'`, select one row in `'single'`,
+ * and toggle the row in `'multiple'` and `'multiple-highlight'`. Disabled
+ * or nonselectable rows cannot be selected. These keys can select branches
+ * as well as leaves; Enter selects rather than activating a separate action.
+ *
+ * Tab and Shift+Tab follow normal browser focus order and are not trapped.
+ * The tree host is focusable, as is the active row. When focus enters the host
+ * with an `activeId`, it moves to that row on the next component update.
+ * Without an active row, ArrowDown / ArrowUp enter at the first / last
+ * enabled row; Home / End also establish an active row. ArrowLeft,
+ * ArrowRight, and Space apply once a row has focus.
+ *
+ * ArrowUp at the first row and ArrowDown at the last row leave focus in
+ * place and emit `navigation-boundary`, with `detail.direction` equal to
+ * `'first'` or `'last'`. Consumers can handle this event directly on the
+ * tree to move focus between adjacent trees; there is no automatic wrapping.
+ *
+ * ### Additional highlighted multi-select shortcuts
+ *
+ * In `'multiple-highlight'`, Shift+Space replaces selection with the visible,
+ * inclusive range from the most recently selected anchor to the focused row.
+ * Disabled and nonselectable rows are excluded. If the anchor is no longer
+ * visible or selectable, only the focused row is selected and becomes the
+ * anchor. Ctrl+A or Cmd+A selects all selectable, enabled nodes in the tree
+ * data, including collapsed but loaded descendants.
+ *
+ * ## Row presentation
+ *
  * The expand/collapse toggle is customizable: `collapseIcon` and `expandIcon`
  * override the icon names (defaults `chevron_right` / `expand_more`), and
  * `togglePosition` places the toggle either `'leading'` (default) or
@@ -8945,6 +9109,7 @@ __decorate$2([
  * @fires node-expand - Cancelable event fired before a row expands.
  * @fires node-collapse - Fired after a row collapses.
  * @fires node-toggle - Fired after a row expansion state toggles.
+ * @fires navigation-boundary - Fired when ArrowUp/ArrowDown reaches the first/last row; detail.direction is 'first'/'last'.
  *
  * @tagname oscd-tree
  */
